@@ -132,27 +132,6 @@
 					</el-col>
 					<el-col :xs="24" :sm="24" :md="24" :lg="12" :xl="12">
 						<el-row :gutter="40" style="margin-bottom: 20px">
-							<el-col :span="8" class="n-setting-content__label n-setting-content__label--with-tip">
-								<span>{{ t("home.profile.system.config-session-change-hook.title") }}</span>
-								<el-tooltip effect="dark" placement="top">
-									<div slot="content" class="n-setting-content__tooltip">
-										<div>{{ t("home.profile.system.config-session-change-hook.description") }}</div>
-										<div>{{ t("home.profile.system.config-session-change-hook.help") }}</div>
-										<div>{{ t("home.profile.system.config-session-change-hook.example") }}</div>
-									</div>
-									<i class="el-icon-question n-setting-content__tip" />
-								</el-tooltip>
-							</el-col>
-							<el-col :span="16">
-								<el-input
-									v-model="settingsForm[configSessionChangeHookKey]"
-									clearable
-									:placeholder="t('home.profile.system.config-session-change-hook.title')"
-									@change="handlerSettingChange"
-								/>
-							</el-col>
-						</el-row>
-						<el-row :gutter="40" style="margin-bottom: 20px">
 							<el-col :span="8" class="n-setting-content__label">{{t('home.profile.mouse-copy')}}</el-col>
 							<el-col :span="16">
 								<el-switch v-model="settingsForm.selectedCopy" @change="handlerSettingChange"></el-switch>
@@ -166,6 +145,7 @@
 						</el-row>
 					</el-col>
 				</el-row>
+				<config-backup-panel />
 			</el-scrollbar>
 		</div>
 	</div>
@@ -174,23 +154,25 @@
 <script setup>
 import { getProfile, setProfile } from "@/services/globalSetting"
 import xtermThemeList from "@/views/session/components/xtermTheme/index.vue"
+import ConfigBackupPanel from "./components/ConfigBackupPanel.vue"
 import { charset, cursorBlink, cursorStyle, fontFamily, fontSize, fontWeight, language, letterSpacing, lineHeight, termTheme, xterm } from "./constants"
 import { settingFormReset } from "./constants/default.js"
 import { onBeforeMount, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n-bridge"
 
-const configSessionChangeHookKey = "configSessionChangeHook"
 const settingsForm = ref({
 	...settingFormReset
 })
 const fontFamilyList = ref({ ...fontFamily })
 const { t, locale } = useI18n()
 const handlerSettingChange = async () => {
-	const { [configSessionChangeHookKey]: configSessionChangeHook, ...xtermSettings } = settingsForm.value
+	const xtermSettings = { ...settingsForm.value }
+	delete xtermSettings.configSessionChangeHook
 	const defaultXtermSettings = getProfile("xterm") ?? {}
-	const defaultStorageSettings = getProfile("storage") ?? {}
+	const storageSettings = { ...(getProfile("storage") ?? {}) }
+	delete storageSettings.configSessionChangeHook
 	await setProfile("xterm", { ...defaultXtermSettings, ...xtermSettings })
-	await setProfile("storage", { ...defaultStorageSettings, [configSessionChangeHookKey]: configSessionChangeHook })
+	await setProfile("storage", storageSettings)
 	locale.value = settingsForm.value[language.name]
 }
 const getSystemFonts = async () => {
@@ -260,22 +242,6 @@ onMounted(() => {
 			color: var(--n-text-color-base);
 		}
 
-		&__label--with-tip {
-			display: flex;
-			align-items: center;
-			gap: 6px;
-		}
-
-		&__tip {
-			cursor: help;
-			font-size: 14px;
-		}
-
-		&__tooltip {
-			max-width: 320px;
-			line-height: 1.6;
-			word-break: break-word;
-		}
 	}
 }
 

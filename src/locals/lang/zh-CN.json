@@ -145,8 +145,7 @@
             "sort": "排序",
             "sort-name-asc": "按名称升序",
             "sort-name-desc": "按名称降序",
-            "save-config": "导出配置文件",
-            "import-config": "导入配置文件",
+            "config-backup": "配置备份与同步",
             "rename": "重命名"
         },
         "profile": {
@@ -216,11 +215,74 @@
                     "title": "配置会话存储路径",
                     "description": "会话存储路径,设置后重启生效"
                 },
-                "config-session-change-hook": {
-                    "title": "配置会话变更回调",
-                    "description": "当会话配置文件保存时，若此项不为空，将执行这里配置的命令，并在命令末尾追加配置文件路径参数。（我一般是用来做配置备份）",
-                    "help": "留空表示不启用。执行时系统会自动把当前配置文件路径追加到命令最后，无需手动填写该参数。",
-                    "example": "示例: python /opt/scripts/on_config_saved.py 或 /opt/scripts/on_config_saved.sh"
+                "config-backup": {
+                    "title": "同步与备份",
+                    "description": "用加密配置快照统一管理会话与偏好，替代手动导入导出及外部变更回调。",
+                    "tabs": {
+                        "gitee": "代码片段同步",
+                        "local": "本地备份"
+                    },
+                    "gitee": {
+                        "description": "将同一份加密快照保存到私有 Gitee 代码片段，首次上传会自动创建代码片段并保存 ID。",
+                        "platform": "平台",
+                        "platform-gitee": "Gitee 代码片段",
+                        "snippet-id": "代码片段 ID",
+                        "snippet-id-placeholder": "首次上传留空，创建后自动填入",
+                        "token": "访问令牌",
+                        "token-placeholder": "请输入 Gitee 私人令牌",
+                        "save-token": "加密保存在本机",
+                        "passphrase": "快照加密密码",
+                        "passphrase-placeholder": "请输入快照加密密码",
+                        "save-passphrase": "在本机安全保存加密密码",
+                        "auto-upload": "配置变更时自动上传",
+                        "token-help": "私人令牌仅需代码片段权限；令牌不会写入同步快照。",
+                        "passphrase-help": "密码不会上传或写入快照，忘记后无法恢复已加密内容。",
+                        "test": "测试连接",
+                        "upload": "上传快照",
+                        "download": "下载并恢复",
+                        "confirm-title": "请确认",
+                        "download-confirm": "下载会用远端快照替换本地会话与偏好，请先确认代码片段 ID。是否继续？",
+                        "last-sync": "最近同步",
+                        "never": "尚未同步",
+                        "guide": "配置指南"
+                    },
+                    "local": {
+                        "description": "在指定目录保存带版本号的配置备份，支持配置变更自动备份、历史轮转和选择版本恢复。",
+                        "dir": "备份目录",
+                        "dir-placeholder": "请选择本地备份目录",
+                        "auto": "配置变更时自动备份",
+                        "encrypt": "使用加密密码加密备份",
+                        "keep": "保留最近备份数",
+                        "create": "立即备份",
+                        "refresh": "刷新",
+                        "restore": "恢复所选",
+                        "restore-file": "从文件恢复",
+                        "columns": {
+                            "name": "备份文件",
+                            "created": "创建时间",
+                            "size": "大小",
+                            "state": "状态"
+                        },
+                        "empty": "尚无本地备份",
+                        "encrypted": "加密",
+                        "plain": "明文",
+                        "invalid": "无法识别",
+                        "last-backup": "最近本地备份",
+                        "never": "尚无备份",
+                        "retention-help": "自动清理仅作用于本目录内由本功能生成的 nxshell-*.nxbackup 文件。",
+                        "restore-confirm": "恢复会用所选备份替换本地会话与偏好，建议先创建一次当前配置的备份。是否继续？",
+                        "no-selection": "请先选择一条本地备份",
+                        "passphrase-hint": "恢复加密备份需要使用创建时的快照加密密码。"
+                    },
+                    "messages": {
+                        "test-success": "Gitee 连接正常",
+                        "upload-success": "配置快照已上传到私有代码片段",
+                        "download-success": "已从代码片段恢复配置",
+                        "backup-success": "本地备份已创建",
+                        "restore-success": "本地配置已恢复",
+                        "error": "操作失败：{message}",
+                        "sync-error": "最近自动同步异常：{message}"
+                    }
                 }
             },
             "serial": {

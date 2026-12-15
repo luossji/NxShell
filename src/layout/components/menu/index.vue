@@ -82,6 +82,7 @@
 
 <script setup>
 import { SESSION_CONFIG_TYPE } from "@/services/sessionMgr"
+import { SESSION_TYPES } from "@/services/session"
 import { isNativeScreenSharing, isNativeScreenSharingSupported, launchNativeScreenSharing } from "@/services/vncSession"
 import { Message } from "element-ui"
 import { subscript, unsubscript } from "@/services/eventbus"
@@ -265,51 +266,13 @@ const openNativeScreenSharing = (sessionConfig) => {
 	}
 }
 
-/**
- * 导出配置文件
- *
- * @returns 导出的配置文件
- */
-async function exportSessionConfig() {
-	const coreService = powertools.getService("powertools-core")
-	const selectedFiles = await coreService.showSaveDialog({
-		properties: ["openFile"]
-	})
-
-	if (selectedFiles.canceled) {
+/** 打开设置页中的同步与备份面板 */
+const openConfigBackupSettings = () => {
+	const existing = sessionManager.matchSessionInstanceBySessionType(SESSION_TYPES.GLOBALSETTING)
+	if (existing.length) {
 		return
 	}
-
-	const filePath = selectedFiles.filePath
-	try {
-		await sessionManager.exportConfig(filePath)
-	} catch (e) {
-		console.log("export config error ", e)
-	}
-}
-
-/**
- * 导入配置文件
- *
- */
-async function importSessionConfig() {
-	const coreService = powertools.getService("powertools-core")
-	const selectedFiles = await coreService.showOpenDialog({
-		properties: ["openFile"]
-	})
-
-	if (selectedFiles.canceled) {
-		return
-	}
-
-	const filePath = selectedFiles.filePaths[0]
-
-	try {
-		await sessionManager.importConfig(filePath)
-		sessionStore.updateProcess()
-	} catch (e) {
-		console.log("import config error ", e)
-	}
+	sessionManager.createGlobalSettingSessionInstance()
 }
 
 const createShellModal = (type) => {
@@ -531,14 +494,9 @@ const contextMenus = {
 			submenu: createSortSubmenu()
 		},
 		{
-			label: "home.sessions-context-menu.save-config",
+			label: "home.sessions-context-menu.config-backup",
 			type: "normal",
-			handler: exportSessionConfig
-		},
-		{
-			label: "home.sessions-context-menu.import-config",
-			type: "normal",
-			handler: importSessionConfig
+			handler: openConfigBackupSettings
 		}
 	]
 }

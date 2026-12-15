@@ -1,8 +1,6 @@
 //import LocalWebStorage from "./localWebStorage";
 import LocalFileStorage from "./localFileSystem";
-import { triggerConfigUpdateHook } from "./configUpdateHook";
-
-const HOOK_STORAGE_NAMES = new Set(["SESSIONS"]);
+import { triggerConfigAutoSync } from "./configAutoSync";
 
 class Storage {
     _localStorageProvider = null;
@@ -49,10 +47,8 @@ class Storage {
 
     async save(name, object, sync = false) {
         const ls = this.localStorage;
-        const configFilePath = await ls.save(name, object)
-        if (HOOK_STORAGE_NAMES.has(name)) {
-            triggerConfigUpdateHook(configFilePath);
-        }
+        await ls.save(name, object)
+        triggerConfigAutoSync(name);
         if (sync) {
             await this.syncToRemote(name);
         }
@@ -71,13 +67,6 @@ class Storage {
         return await this.localStorage.readSoftConfig()
     }
 
-    async export(src, dst) {
-        return await this.localStorage.export(src, dst)
-    }
-
-    async import(src, dst) {
-        return await this.localStorage.import(src, dst);
-    }
 }
 
 const storage = new Storage();

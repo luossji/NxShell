@@ -381,6 +381,16 @@ class SessionManager extends EventEmitter {
         });
     }
 
+    /**
+     * 清空内存中的会话树，供备份恢复使用。
+     */
+    resetSessionConfigs() {
+        this.sessionConfigsRoot.subSessions.splice(0, this.sessionConfigsRoot.subSessions.length);
+        this.sessionConfigs = [];
+        this.sessionConfigsMapper = {};
+        this.sessionConfigsUUIDMapper = {};
+    }
+
     async setConfigPath(file_path) {
         await Storage.setConfigPath(file_path)
     }
@@ -573,20 +583,6 @@ class SessionManager extends EventEmitter {
      */
     async importXShellSession() {
         // TODO: add code here
-    }
-
-    async exportConfig(path) {
-        return await Storage.export("SESSIONS", path);
-    }
-
-    async importConfig(path) {
-        try {
-            await Storage.import(path, "SESSIONS");
-            await this.loadSessionConfigs();
-        } catch (e) {
-            // skip
-        }
-        await this.saveSessionConfigs();
     }
 
     /**

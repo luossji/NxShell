@@ -5,6 +5,7 @@ const { createFileStorage } = require("./localFileStorage");
 const { getSerialPorts } = require("./nodesimpl/serialportnodes");
 const { createLogger } = require("./logger");
 const { getSystemFonts } = require("./fontList");
+const configBackupService = require("./configBackupService");
 
 powertools.createHsIPCServer();
 
@@ -21,5 +22,6 @@ module.exports = {
     getSerialPorts,
     createLogger,
     getSystemFonts,
-    getHsIPCHandle: () => { return powertools.getHsIPCConnectFile() }
+    getHsIPCHandle: () => { return powertools.getHsIPCConnectFile() },
+    ...configBackupService
 };

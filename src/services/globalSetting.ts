@@ -1,6 +1,6 @@
 import Storage from "./storage"
 
-type GlobalCategoryType = "xterm" | "storage"
+type GlobalCategoryType = "xterm" | "storage" | "backup"
 
 interface IProfile {
 	[propName: string]: number | string | object | boolean | any[]
@@ -9,6 +9,7 @@ interface IProfile {
 let globalCategory: {
 	xterm?: IProfile
 	storage?: IProfile
+	backup?: IProfile
 } = {}
 
 const GLOBAL_PROFILE: string = "__GLOBAL_PROFILE__"

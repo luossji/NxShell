@@ -94,19 +94,6 @@ class LocalFileStorage extends StorageProviderInterface {
         return JSON.parse(rawVal);
     }
 
-    async export(src, dst) {
-        if(! this.handler) {
-            await this._init();
-        }
-        return await this.service.callObject(this.handler, 'export', path.join(this.getAppDataDirty(), STORAGE_ITEM + src), dst);
-    }
-
-    async import(src, dst) {
-        if(! this.handler) {
-            await this._init();
-        }
-        return await this.service.callObject(this.handler, 'import', src, path.join(this.getAppDataDirty(), STORAGE_ITEM + dst));
-    }
 }
 
 export default LocalFileStorage;

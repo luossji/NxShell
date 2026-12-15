@@ -145,8 +145,7 @@
             "sort": "Sort",
             "sort-name-asc": "Sort by name (A-Z)",
             "sort-name-desc": "Sort by name (Z-A)",
-            "save-config": "Export config",
-            "import-config": "Import config",
+            "config-backup": "Config backup & sync",
             "rename": "Rename"
         },
         "profile": {
@@ -216,11 +215,74 @@
                     "title": "Session config store path",
                     "description": "config store path, Restart to take effect"
                 },
-                "config-session-change-hook": {
-                    "title": "Configure session change callback",
-                    "description": "When the session config file is saved, this command will be executed if configured, and the config file path will be appended as the last argument.",
-                    "help": "Leave it empty to disable. The current config file path is appended automatically when the command runs, so you do not need to include it manually.",
-                    "example": "Example: python /opt/scripts/on_config_saved.py or /opt/scripts/on_config_saved.sh"
+                "config-backup": {
+                    "title": "Sync & Backup",
+                    "description": "Manage sessions and preferences with encrypted config snapshots instead of manual import/export and external change hooks.",
+                    "tabs": {
+                        "gitee": "Code snippet sync",
+                        "local": "Local backup"
+                    },
+                    "gitee": {
+                        "description": "Store one encrypted snapshot in a private Gitee code snippet. The first upload creates the snippet and saves its ID.",
+                        "platform": "Platform",
+                        "platform-gitee": "Gitee code snippet",
+                        "snippet-id": "Snippet ID",
+                        "snippet-id-placeholder": "Leave blank for the first upload",
+                        "token": "Access token",
+                        "token-placeholder": "Enter Gitee personal access token",
+                        "save-token": "Encrypted on this device",
+                        "passphrase": "Snapshot password",
+                        "passphrase-placeholder": "Enter snapshot password",
+                        "save-passphrase": "Securely save password on this device",
+                        "auto-upload": "Auto upload on config changes",
+                        "token-help": "Only code snippet permission is needed. The token is never written to the snapshot.",
+                        "passphrase-help": "The password is never uploaded or stored in the snapshot; encrypted content cannot be recovered without it.",
+                        "test": "Test",
+                        "upload": "Upload",
+                        "download": "Download & restore",
+                        "confirm-title": "Please confirm",
+                        "download-confirm": "Downloading replaces local sessions and preferences with the remote snapshot. Verify the snippet ID and continue?",
+                        "last-sync": "Last sync",
+                        "never": "Never synced",
+                        "guide": "Setup guide"
+                    },
+                    "local": {
+                        "description": "Save versioned config backups in a chosen directory, with automatic snapshots, retention and version restore.",
+                        "dir": "Backup directory",
+                        "dir-placeholder": "Choose a local backup directory",
+                        "auto": "Auto backup on config changes",
+                        "encrypt": "Encrypt backups with the snapshot password",
+                        "keep": "Backups to keep",
+                        "create": "Create backup",
+                        "refresh": "Refresh",
+                        "restore": "Restore selected",
+                        "restore-file": "Restore from file",
+                        "columns": {
+                            "name": "File",
+                            "created": "Created",
+                            "size": "Size",
+                            "state": "State"
+                        },
+                        "empty": "No local backups",
+                        "encrypted": "Encrypted",
+                        "plain": "Plain",
+                        "invalid": "Invalid",
+                        "last-backup": "Last local backup",
+                        "never": "No backups",
+                        "retention-help": "Retention only removes nxshell-*.nxbackup files generated here by this feature.",
+                        "restore-confirm": "Restoring replaces local sessions and preferences with the selected backup. Create a backup of the current config first. Continue?",
+                        "no-selection": "Select a local backup first",
+                        "passphrase-hint": "Restoring an encrypted backup requires the snapshot password used to create it."
+                    },
+                    "messages": {
+                        "test-success": "Gitee connection OK",
+                        "upload-success": "Snapshot uploaded to the private code snippet",
+                        "download-success": "Configuration restored from the code snippet",
+                        "backup-success": "Local backup created",
+                        "restore-success": "Local configuration restored",
+                        "error": "Operation failed: {message}",
+                        "sync-error": "Latest automatic sync error: {message}"
+                    }
                 }
             },
             "serial": {

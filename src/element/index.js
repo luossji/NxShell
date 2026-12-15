@@ -25,6 +25,8 @@ import {
 	CheckboxGroup,
 	CheckboxButton,
 	Descriptions,
+	Table,
+	TableColumn,
 	Avatar,
 	Dialog,
 	Tooltip,
@@ -74,6 +76,7 @@ const element = {
 		Vue.use(Radio).use(RadioButton).use(RadioGroup)
 		Vue.use(Checkbox).use(CheckboxGroup).use(CheckboxButton)
 		Vue.use(Descriptions).use(DescriptionsItem)
+		Vue.use(Table).use(TableColumn)
         Vue.prototype.$loading = Loading.service;
         Vue.prototype.$msgbox = MessageBox;
         Vue.prototype.$alert = MessageBox.alert;

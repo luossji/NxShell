@@ -11,6 +11,5 @@ export const settingFormReset = {
 	xtermTheme: 'default',
 	selectedCopy: false,
 	hideSessionShortcutBar: false,
-	language: 'zh-CN',
-	configSessionChangeHook: ''
+	language: 'zh-CN'
 }
