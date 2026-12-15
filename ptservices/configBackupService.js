@@ -44,6 +44,34 @@ function contentHash(content) {
     return crypto.createHash("sha256").update(content, "utf8").digest("hex");
 }
 
+function extractGistId(value, fallback = "") {
+    const target = Array.isArray(value) ? value[0] : value;
+    if (!target || typeof target !== "object") {
+        return fallback;
+    }
+    if (typeof target.id === "string" && target.id.trim()) {
+        return target.id.trim();
+    }
+    if (typeof target.id === "number") {
+        return String(target.id);
+    }
+    return fallback;
+}
+
+function parseGistFiles(value) {
+    if (typeof value === "string") {
+        try {
+            value = JSON.parse(value);
+        } catch (error) {
+            throw new Error("代码片段文件列表格式无效");
+        }
+    }
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+        throw new Error("代码片段文件列表格式无效");
+    }
+    return value;
+}
+
 function serializeHttpError(statusCode, text) {
     let message = "";
     try {
@@ -154,12 +182,14 @@ async function fetchGistSnapshot(accessToken, gistId) {
         throw new Error("请先填写代码片段 ID");
     }
     const gist = await giteeApiRequest("GET", `/gists/${encodeURIComponent(id)}`, { access_token: token });
-    const file = gist && gist.files ? gist.files[GIST_FILE_NAME] : null;
+    const files = gist && gist.files ? parseGistFiles(gist.files) : null;
+    const file = files ? files[GIST_FILE_NAME] : null;
     if (!file) {
         throw new Error(`代码片段中没有 ${GIST_FILE_NAME}`);
     }
 
-    let content = typeof file.content === "string" ? file.content : "";
+    // Gitee 对较大文件可能只返回截断内容，此时必须从 raw_url 读取完整快照。
+    let content = !file.truncated && typeof file.content === "string" ? file.content : "";
     if (!content && typeof file.raw_url === "string") {
         const rawUrl = new URL(file.raw_url);
         if (rawUrl.protocol === "https:" && (rawUrl.hostname === "gitee.com" || rawUrl.hostname.endsWith(".gitee.com"))) {
@@ -173,7 +203,7 @@ async function fetchGistSnapshot(accessToken, gistId) {
         throw new Error("远端同步快照超过大小限制");
     }
     return {
-        id: String(gist.id || id),
+        id: extractGistId(gist, id),
         htmlUrl: gist.html_url || "",
         description: gist.description || "",
         updatedAt: gist.updated_at || gist.created_at || "",
@@ -218,13 +248,12 @@ async function giteeUploadSnapshot({ accessToken, gistId, content, expectedRemot
     }
 
     const body = {
-        access_token: token,
         files: { [GIST_FILE_NAME]: { content } },
         description: GIST_DESCRIPTION,
         public: false
     };
     const gist = await giteeApiRequest(id ? "PATCH" : "POST", id ? `/gists/${encodeURIComponent(id)}` : "/gists", { access_token: token }, body);
-    const createdId = String(gist.id || id || "");
+    const createdId = extractGistId(gist, id);
     if (!createdId) {
         throw new Error("Gitee 未返回代码片段 ID");
     }
