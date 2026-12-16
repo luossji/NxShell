@@ -2,6 +2,9 @@
 	<div class="n-setting-wrapper">
 		<div class="n-setting-header">
 			<span class="n-setting-header__left">{{ t("home.profile.global-setting") }}</span>
+			<el-button type="primary" icon="el-icon-refresh" class="n-setting-header__backup" @click="backupDialogVisible = true">
+				{{ t("home.profile.system.config-backup.open") }}
+			</el-button>
 		</div>
 		<div class="n-setting-content">
 			<el-scrollbar>
@@ -121,14 +124,6 @@
 								</el-select>
 							</el-col>
 						</el-row>
-						<el-row :gutter="40" style="margin-bottom: 20px">
-							<el-col :span="8" class="n-setting-content__label">
-								{{ t("home.profile.system.nxconfig.title") }}
-							</el-col>
-							<el-col :span="16">
-								<pt-folder v-model="settingsForm['nxconfig']" @change="handlerSettingChange" />
-							</el-col>
-						</el-row>
 					</el-col>
 					<el-col :xs="24" :sm="24" :md="24" :lg="12" :xl="12">
 						<el-row :gutter="40" style="margin-bottom: 20px">
@@ -145,19 +140,30 @@
 						</el-row>
 					</el-col>
 				</el-row>
-				<config-backup-panel />
 			</el-scrollbar>
 		</div>
+		<el-dialog
+			:visible.sync="backupDialogVisible"
+			:title="t('home.profile.system.config-backup.open')"
+			:close-on-click-modal="false"
+			:append-to-body="true"
+			custom-class="n-setting-backup-dialog"
+			width="920px"
+			top="6vh"
+		>
+			<config-backup-panel v-if="backupDialogVisible" embedded />
+		</el-dialog>
 	</div>
 </template>
 
 <script setup>
 import { getProfile, setProfile } from "@/services/globalSetting"
+import { useMenuStore } from "@/store"
 import xtermThemeList from "@/views/session/components/xtermTheme/index.vue"
 import ConfigBackupPanel from "./components/ConfigBackupPanel.vue"
 import { charset, cursorBlink, cursorStyle, fontFamily, fontSize, fontWeight, language, letterSpacing, lineHeight, termTheme, xterm } from "./constants"
 import { settingFormReset } from "./constants/default.js"
-import { onBeforeMount, onMounted, ref } from "vue"
+import { computed, onBeforeMount, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n-bridge"
 
 const settingsForm = ref({
@@ -165,9 +171,18 @@ const settingsForm = ref({
 })
 const fontFamilyList = ref({ ...fontFamily })
 const { t, locale } = useI18n()
+const menuStore = useMenuStore()
+const backupDialogVisible = computed({
+	get: () => menuStore.configBackupDialogVisible,
+	set: (value) => {
+		menuStore.configBackupDialogVisible = value
+	}
+})
 const handlerSettingChange = async () => {
 	const xtermSettings = { ...settingsForm.value }
 	delete xtermSettings.configSessionChangeHook
+	// 配置会话存储路径由弹框单独维护，常规设置不能把旧值写回去。
+	delete xtermSettings.nxconfig
 	const defaultXtermSettings = getProfile("xterm") ?? {}
 	const storageSettings = { ...(getProfile("storage") ?? {}) }
 	delete storageSettings.configSessionChangeHook
@@ -214,6 +229,10 @@ onMounted(() => {
 	background-color: var(--n-bg-color-base);
 
 	.n-setting-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
 		margin-bottom: 20px;
 		color: var(--n-text-color-base);
 
@@ -223,6 +242,10 @@ onMounted(() => {
 			align-items: center;
 			font-size: 24px;
 			font-weight: 800;
+		}
+
+		&__backup {
+			flex-shrink: 0;
 		}
 	}
 
@@ -242,6 +265,15 @@ onMounted(() => {
 			color: var(--n-text-color-base);
 		}
 
+	}
+}
+
+.n-setting-backup-dialog {
+	max-width: 92vw !important;
+
+	.el-dialog__body {
+		max-height: calc(100vh - 140px);
+		overflow-y: auto;
 	}
 }
 

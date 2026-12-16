@@ -1,6 +1,6 @@
 <template>
-	<div class="n-config-backup">
-		<div class="n-config-backup__header">
+	<div class="n-config-backup" :class="{ 'n-config-backup--embedded': embedded }">
+		<div v-if="!embedded" class="n-config-backup__header">
 			<div>
 				<h3>{{ t(key("title")) }}</h3>
 				<p>{{ t(key("description")) }}</p>
@@ -18,7 +18,12 @@
 				<el-row :gutter="40">
 					<el-col :xs="24" :sm="24" :md="12" :lg="12">
 						<div class="n-config-backup__field">
-							<label>{{ t(key("gitee.platform")) }}</label>
+							<div class="n-config-backup__label-row">
+								<label>{{ t(key("gitee.platform")) }}</label>
+								<el-button type="text" icon="el-icon-link" class="n-config-backup__guide" @click="openTokenGuide">
+									{{ t(key("gitee.guide")) }}
+								</el-button>
+							</div>
 							<el-select v-model="form.platform" disabled>
 								<el-option :label="t(key('gitee.platform-gitee'))" value="gitee" />
 							</el-select>
@@ -147,6 +152,15 @@
 					</div>
 				</div>
 			</el-tab-pane>
+
+			<el-tab-pane name="storage" :label="t(key('tabs.storage'))">
+				<p class="n-config-backup__description">{{ t("home.profile.system.nxconfig.description") }}</p>
+				<div class="n-config-backup__field n-config-backup__storage-field">
+					<label>{{ t("home.profile.system.nxconfig.title") }}</label>
+					<pt-folder v-model="form.nxconfig" :placeholder="t(key('storage.placeholder'))" @change="persistAll" />
+					<p class="n-config-backup__hint">{{ t(key("storage.hint")) }}</p>
+				</div>
+			</el-tab-pane>
 		</el-tabs>
 	</div>
 </template>
@@ -155,6 +169,7 @@
 import { Message, MessageBox } from "element-ui"
 import { onBeforeUnmount, onMounted, reactive, ref } from "vue"
 import { useI18n } from "vue-i18n-bridge"
+import { getProfile, setProfile } from "@/services/globalSetting"
 import { getBackupSettings, getGiteeToken, getSnapshotPassphrase } from "@/services/configBackup/settings"
 import {
 	chooseBackupFile,
@@ -170,6 +185,12 @@ import {
 
 const base = "home.profile.system.config-backup"
 const key = (path) => `${base}.${path}`
+const props = defineProps({
+	embedded: {
+		type: Boolean,
+		default: false
+	}
+})
 const { t } = useI18n()
 const activeTab = ref("gitee")
 const settings = ref(getBackupSettings())
@@ -187,7 +208,8 @@ const form = reactive({
 	localBackupDir: "",
 	localAutoBackup: true,
 	localEncryptBackup: true,
-	localKeepCount: 10
+	localKeepCount: 10,
+	nxconfig: ""
 })
 
 const showError = (error) => {
@@ -217,6 +239,7 @@ const persistAll = async () => {
 	try {
 		await persistFormSettings(form)
 		await persistFormSecrets(form)
+		await setProfile("xterm", { ...(getProfile("xterm") || {}), nxconfig: form.nxconfig })
 		syncSettings()
 	} catch (error) {
 		showError(error)
@@ -315,7 +338,8 @@ onMounted(async () => {
 		localBackupDir: saved.localBackupDir,
 		localAutoBackup: saved.localAutoBackup,
 		localEncryptBackup: saved.localEncryptBackup,
-		localKeepCount: saved.localKeepCount
+		localKeepCount: saved.localKeepCount,
+		nxconfig: getProfile("xterm")?.nxconfig || ""
 	})
 	const [token, passphrase] = await Promise.all([
 		saved.saveGiteeToken ? getGiteeToken() : Promise.resolve(""),
@@ -334,6 +358,10 @@ onBeforeUnmount(() => window.removeEventListener("nxshell-config-backup-change",
 .n-config-backup {
 	margin: 10px 0 24px;
 	color: var(--n-text-color-base);
+
+	&--embedded {
+		margin: 0;
+	}
 
 	&__header {
 		display: flex;
@@ -377,6 +405,24 @@ onBeforeUnmount(() => window.removeEventListener("nxshell-config-backup-change",
 		}
 	}
 
+	&__label-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 8px;
+
+		> label {
+			font-size: 13px;
+			font-weight: 600;
+		}
+	}
+
+	&__guide {
+		padding: 0;
+		font-size: 12px;
+	}
+
 	&__option {
 		display: flex;
 		align-items: center;
@@ -397,6 +443,10 @@ onBeforeUnmount(() => window.removeEventListener("nxshell-config-backup-change",
 		border: 1px solid var(--n-bg-color-light);
 		border-radius: 6px;
 		overflow: hidden;
+	}
+
+	&__storage-field {
+		max-width: 480px;
 	}
 
 	&__footer {

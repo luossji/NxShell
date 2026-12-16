@@ -90,7 +90,7 @@ import NxFolderDialog from "./components/FolderDialog.vue"
 import NSpace from "@/components/space"
 import { showContextMenu } from "@/components/menu/contextmenu"
 import { storeToRefs } from "pinia"
-import { useNxTabsStore, useSessionStore } from "@/store"
+import { useMenuStore, useNxTabsStore, useSessionStore } from "@/store"
 import { getCurrentInstance, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue"
 import { useI18n } from "vue-i18n-bridge"
 import { shellModalInstance } from "@/views/components/session"
@@ -106,6 +106,7 @@ const menuProps = reactive({
 })
 const nxTabStore = useNxTabsStore()
 const sessionStore = useSessionStore()
+const menuStore = useMenuStore()
 const {} = storeToRefs(nxTabStore)
 const { menuTree, currentNode, treeVersion } = storeToRefs(sessionStore)
 const proxy = getCurrentInstance().proxy
@@ -270,8 +271,10 @@ const openNativeScreenSharing = (sessionConfig) => {
 const openConfigBackupSettings = () => {
 	const existing = sessionManager.matchSessionInstanceBySessionType(SESSION_TYPES.GLOBALSETTING)
 	if (existing.length) {
+		menuStore.configBackupDialogVisible = true
 		return
 	}
+	menuStore.configBackupDialogVisible = true
 	sessionManager.createGlobalSettingSessionInstance()
 }
 

@@ -145,7 +145,7 @@
             "sort": "Sort",
             "sort-name-asc": "Sort by name (A-Z)",
             "sort-name-desc": "Sort by name (Z-A)",
-            "config-backup": "Config backup & sync",
+            "config-backup": "Sync & Backup Settings",
             "rename": "Rename"
         },
         "profile": {
@@ -217,10 +217,12 @@
                 },
                 "config-backup": {
                     "title": "Sync & Backup",
+                    "open": "Sync & Backup Settings",
                     "description": "Manage sessions and preferences with encrypted config snapshots instead of manual import/export and external change hooks.",
                     "tabs": {
                         "gitee": "Code snippet sync",
-                        "local": "Local backup"
+                        "local": "Local backup",
+                        "storage": "Storage location"
                     },
                     "gitee": {
                         "description": "Store one encrypted snapshot in a private Gitee code snippet. The first upload creates the snippet and saves its ID.",
@@ -273,6 +275,10 @@
                         "restore-confirm": "Restoring replaces local sessions and preferences with the selected backup. Create a backup of the current config first. Continue?",
                         "no-selection": "Select a local backup first",
                         "passphrase-hint": "Restoring an encrypted backup requires the snapshot password used to create it."
+                    },
+                    "storage": {
+                        "hint": "The session config directory applies only to this device and takes effect after restart; it is never written to Gitee snapshots or local backups.",
+                        "placeholder": "Choose a session config directory"
                     },
                     "messages": {
                         "test-success": "Gitee connection OK",
