@@ -58,6 +58,7 @@
 import BScroll from '@better-scroll/core'
 import MouseWheel from '@better-scroll/mouse-wheel'
 import { publish } from '@/services/eventbus'
+import { getSshConnectionCopyInfo, isSshSessionConfig, openSftpForSession, writeClipboardText } from '@/services/sshSessionActions'
 import { getProfile } from '@/services/globalSetting'
 import { storeToRefs } from 'pinia'
 import { useNxTabsStore, useSettingStore } from '@/store'
@@ -80,6 +81,7 @@ const sessionManager = proxy.$sessionManager
 const { t } = useI18n()
 const showLayoutToolbar = computed(() => tabData.value.some((item) => item.sessionType === 'shell'))
 const hiddenShortcutBarSessionMap = reactive({})
+const checkedSessionId = ref(null)
 
 function getGlobalHideShortcutBar() {
 	return !!getProfile('xterm')?.hideSessionShortcutBar
@@ -94,6 +96,31 @@ async function handleClose() {
 async function handleCopy() {
 	let sessTabItem = tabData.value[currentActive.value]
 	await sessionManager.duplicateSessionInstance(sessTabItem.session)
+}
+
+async function handleOpenSFTP(sessionId) {
+	const opened = await openSftpForSession(sessionManager, sessionId)
+	if (!opened) {
+		proxy.$message.error(t('home.sessions-context-menu.sftp-open-failed'))
+	}
+}
+
+async function handleCopyConnectionUrl(sessionId) {
+	const copyInfo = getSshConnectionCopyInfo(sessionManager, sessionId)
+	if (!copyInfo) {
+		return
+	}
+	try {
+		await writeClipboardText(copyInfo.url)
+		// 成功提示不回显地址，避免把明文密码显示到界面上。
+		if (copyInfo.hasPassword) {
+			proxy.$message.success(t('home.sessions-context-menu.copy-connection-url-success'))
+		} else {
+			proxy.$message.warning(t('home.sessions-context-menu.copy-connection-url-no-password'))
+		}
+	} catch (e) {
+		proxy.$message.error(t('components.copy-failed'))
+	}
 }
 
 async function handleCloseLeft() {
@@ -242,13 +269,21 @@ const sessionTabContextMenu = reactive({
 	]
 })
 
+function getActiveSshSessionId() {
+	const sessTabItem = tabData.value.find((item) => item.id === checkedSessionId.value)
+	if (!sessTabItem || sessTabItem.sessionType !== 'shell') {
+		return null
+	}
+	const config = sessionManager.getSessionConfigByInstanceId(sessTabItem.id)?.config
+	return isSshSessionConfig(config) ? sessTabItem.id : null
+}
+
 function getTabContextMenu() {
 	let menus = sessionTabContextMenu[checkedTabType.value]
 	if (!menus) {
 		menus = sessionTabContextMenu['unknown']
 	}
-	const sessTabItem = tabData.value[currentActive.value]
-	const sessionId = sessTabItem?.id
+	const sessionId = checkedSessionId.value ?? tabData.value[currentActive.value]?.id
 	const isHidden = Object.prototype.hasOwnProperty.call(hiddenShortcutBarSessionMap, sessionId)
 		? !!hiddenShortcutBarSessionMap[sessionId]
 		: getGlobalHideShortcutBar()
@@ -258,7 +293,31 @@ function getTabContextMenu() {
 			? 'home.sessions-context-menu.show-shortcut-bar'
 			: 'home.sessions-context-menu.hide-shortcut-bar'
 	}
-	return menus
+	const sshSessionId = getActiveSshSessionId()
+	if (sshSessionId === null) {
+		return menus
+	}
+	// 菜单分组：会话/连接操作（复制会话、SFTP、复制地址）→ 关闭操作 → 显示与属性。
+	// 返回新数组，避免反复右键时把新增项累积到共享菜单里。
+	const duplicateIndex = menus.findIndex((item) => item.label === 'home.sessions-context-menu.duplicate')
+	const insertAt = duplicateIndex >= 0 ? duplicateIndex + 1 : 0
+	return [
+		...menus.slice(0, insertAt),
+		{
+			label: 'home.sessions-context-menu.sftp-file-transfer',
+			type: 'normal',
+			handler: () => handleOpenSFTP(sshSessionId)
+		},
+		{
+			label: 'home.sessions-context-menu.copy-connection-url',
+			type: 'normal',
+			handler: () => handleCopyConnectionUrl(sshSessionId)
+		},
+		{
+			type: 'separator'
+		},
+		...menus.slice(insertAt)
+	]
 }
 
 const handleSessionInstRemove = (index) => {
@@ -361,7 +420,12 @@ const handleSessionInstRemove = (index) => {
  */
 function handleSessionTabsContextMenu(index, sessionType) {
 	checkedTabType.value = sessionType
-	nxTabStore.updateActiveTabIndex(index)
+	checkedSessionId.value = tabData.value[index]?.id ?? null
+	// updateActiveTabIndex 会在 index 等于当前激活项时向前退一格（供关闭页签用），
+	// 右键当前页签不能用它切换，否则菜单会作用在相邻页签上。
+	if (currentActive.value !== index) {
+		nxTabStore.updateActiveTabIndex(index)
+	}
 }
 
 function dragstart(index) {

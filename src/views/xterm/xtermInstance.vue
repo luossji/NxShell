@@ -57,6 +57,7 @@ import { xzmodem } from "./xzmodem.js"
 import { TrzszFilter } from "trzsz"
 import { create_iconv } from "./iconv.js"
 import { createLogger } from "@/services/nxsys/logger"
+import { buildSshConnectionUrl, openSftpForSession } from "@/services/sshSessionActions"
 import mousetrap from "mousetrap"
 import { mapState, mapStores } from "pinia"
 import { useSessionStore } from "@/store"
@@ -308,25 +309,8 @@ export default {
 		genrateUrlBySessionCfg(config) {
 			let url = ""
 			if (config.protocal === "ssh") {
-				const { hostAddress, hostPort, username, password, authType } = config
-				// URL对于SSH这种自定义protocol的解析都是当做类似file的解析方式
-				// 为了更方便的处理，这里先用http代替protocol ssh
-				let sessionURL = {}
-				try {
-					sessionURL = new URL(`http://${hostAddress || "localhost"}`)
-				} catch (e) {
-					sessionURL.href = `ssh://${username}:****@${hostAddress}:${hostPort}`
-				}
-
-				sessionURL.port = hostPort || 22
-				if (username) {
-					sessionURL.username = username
-				}
-				if (authType === "password" && password) {
-					sessionURL.password = "*".padStart(4, "*")
-				}
-				// 把输出的http协议转换为ssh
-				url = sessionURL.href.replace("http", "ssh")
+				// 快捷栏始终显示掩码密码；复制动作使用同一生成器并传入真实密码。
+				url = buildSshConnectionUrl(config)
 			} else if (config.protocal === "telnet") {
 				const { hostAddress, hostTelnetPort, username, password } = config
 				url = `telnet://${hostAddress}:${hostTelnetPort}`
@@ -394,31 +378,12 @@ export default {
 		},
 
 		async openSFTP() {
-			// get reconnid
-			let connId = -1
-			let sessionInstance = null
-			try {
-				sessionInstance = this.$sessionManager.getSessionInstanceById(this.sessionInstanceId)
-				connId = await sessionInstance.getTermConnId()
-			} catch (e) {
-				console.log("openSFTP ssh instance error ", e)
-				return
-			}
-
-			const sessionConfig = this.$sessionManager.getSessionConfigByInstanceId(this.sessionInstanceId)
-			let sftCfg = { ...sessionConfig }
 			// 优先级：OSC 7 真实 cwd > 终端标题路径 > 用户显式配置的初始目录 > 家目录(~)
-			const resolved = this.cwd || this.extractPathFromTerminalTitle(this.title)
-			let fallback = sftCfg.config.sftpDirt
-			// 历史上 sftpDirt 默认是 "/"（root），但「不知道当前目录时」正确语义是家目录，
-			// 所以把 "/" 和空值都归一为 "~"（SFTP 层会 realpath('.') 展开成 home）。
-			// 用户显式设的非 "/" 目录（如 /data）仍被尊重。
-			if (!fallback || fallback === "/") {
-				fallback = "~"
+			const initialDir = this.cwd || this.extractPathFromTerminalTitle(this.title)
+			const opened = await openSftpForSession(this.$sessionManager, this.sessionInstanceId, initialDir)
+			if (!opened) {
+				this.$message.error(this.$t('home.sessions-context-menu.sftp-open-failed'))
 			}
-			const sftpDirt = resolved || fallback
-			sftCfg.config = { ...sftCfg.config, sftpDirt: sftpDirt, connId: connId }
-			await this.$sessionManager.createSFTPSessionInstance(sftCfg)
 		},
 		extractPathFromTerminalTitle(title) {
 			if (!title || typeof title !== "string") {
