@@ -35,6 +35,7 @@ appx:
   applicationId: nxshell.com
 nsis:
   oneClick: false
+  perMachine: true
   allowToChangeInstallationDirectory: true
   include: ./devtools/pack/installer.nsh
 linux:
